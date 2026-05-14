@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Memento — A Life in Weeks</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,500;0,9..144,700;1,9..144,400&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #efeae0;
+    --ink: #1a1a1a;
+    --ink-soft: #4a4a4a;
+    --muted: #8a857a;
+    --paper: #e6e0d3;
+    --line: #c9c1ae;
+    --lived: #1a1a1a;
+    --current: #b8472d;
+    --future: #d8d1bf;
+    --accent: #b8472d;
+    --accent-soft: #d4a896;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Fraunces', Georgia, serif;
+    font-feature-settings: "ss01", "ss02";
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background-image:
+      radial-gradient(rgba(26,26,26,0.04) 1px, transparent 1px),
+      radial-gradient(rgba(26,26,26,0.03) 1px, transparent 1px);
+    background-size: 3px 3px, 7px 7px;
+    background-position: 0 0, 1px 1px;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .wrap {
+    position: relative;
+    z-index: 2;
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 48px 56px 80px;
+  }
+
+  /* ---------- Masthead ---------- */
+  .masthead {
+    border-top: 2px solid var(--ink);
+    border-bottom: 1px solid var(--ink);
+    padding: 14px 0 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-bottom: 56px;
+  }
+  .masthead .left { display: flex; gap: 24px; }
+  .masthead .right { display: flex; gap: 24px; color: var(--muted); }
+
+  h1.title {
+    font-family: 'Fraunces', serif;
+    font-weight: 300;
+    font-size: clamp(56px, 9vw, 124px);
+    line-height: 0.92;
+    letter-spacing: -0.04em;
+    margin-bottom: 24px;
+    font-variation-settings: "opsz" 144;
+  }
+  h1.title em {
+    font-style: italic;
+    font-weight: 400;
+    color: var(--accent);
+  }
+
+  .lede {
+    font-size: 17px;
+    line-height: 1.55;
+    color: var(--ink-soft);
+    max-width: 540px;
+    margin-bottom: 56px;
+    font-weight: 400;
+  }
+  .lede::first-letter {
+    font-family: 'Fraunces', serif;
+    font-size: 56px;
+    font-weight: 300;
+    float: left;
+    line-height: 0.85;
+    padding: 6px 10px 0 0;
+    font-style: italic;
+    color: var(--accent);
+  }
+
+  /* ---------- Controls panel ---------- */
+  .controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0;
+    margin-bottom: 64px;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+  }
+  .control-block {
+    padding: 28px 32px;
+    border-right: 1px solid var(--line);
+  }
+  .control-block:last-child { border-right: none; }
+
+  .label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 12px;
+    display: block;
+  }
+  .label .num {
+    display: inline-block;
+    margin-right: 8px;
+    color: var(--accent);
+  }
+
+  input[type="date"], input[type="number"] {
+    width: 100%;
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid var(--ink);
+    font-family: 'Fraunces', serif;
+    font-size: 28px;
+    font-weight: 400;
+    color: var(--ink);
+    padding: 4px 0 6px;
+    outline: none;
+  }
+  input[type="number"] { -moz-appearance: textfield; }
+  input::-webkit-outer-spin-button, input::-webkit-inner-spin-button {
+    -webkit-appearance: none; margin: 0;
+  }
+
+  .hint {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 8px;
+    letter-spacing: 0.04em;
+  }
+
+  /* ---------- Stats row ---------- */
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0;
+    margin-bottom: 56px;
+    border-top: 1px solid var(--ink);
+    border-bottom: 1px solid var(--ink);
+  }
+  .stat {
+    padding: 24px 24px 22px;
+    border-right: 1px solid var(--line);
+    position: relative;
+  }
+  .stat:last-child { border-right: none; }
+  .stat .k {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 14px;
+  }
+  .stat .v {
+    font-family: 'Fraunces', serif;
+    font-weight: 300;
+    font-size: 42px;
+    line-height: 1;
+    letter-spacing: -0.02em;
+    font-variation-settings: "opsz" 144;
+  }
+  .stat .v.accent { color: var(--accent); font-style: italic; font-weight: 400; }
+  .stat .sub {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 8px;
+    letter-spacing: 0.04em;
+  }
+
+  /* ---------- Grid section ---------- */
+  .grid-section {
+    margin-bottom: 64px;
+  }
+  .grid-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: end;
+    margin-bottom: 32px;
+  }
+  .grid-header h2 {
+    font-family: 'Fraunces', serif;
+    font-weight: 300;
+    font-size: 32px;
+    letter-spacing: -0.02em;
+    font-style: italic;
+  }
+  .legend {
+    display: flex;
+    gap: 20px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    align-items: center;
+  }
+  .legend .dot {
+    display: inline-block;
+    width: 10px; height: 10px;
+    margin-right: 6px;
+    vertical-align: middle;
+    border: 1px solid var(--ink);
+  }
+  .legend .dot.lived { background: var(--lived); }
+  .legend .dot.now { background: var(--current); border-color: var(--current); }
+  .legend .dot.future { background: var(--future); }
+
+  .grid-wrap {
+    position: relative;
+    padding-left: 36px;
+  }
+  .year-axis {
+    position: absolute;
+    left: 0; top: 0;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    color: var(--muted);
+    letter-spacing: 0.04em;
+    width: 28px;
+    text-align: right;
+  }
+  .year-tick {
+    height: 10px;
+    line-height: 10px;
+    margin-bottom: 2px;
+  }
+  .year-tick.decade { color: var(--ink); font-weight: 500; }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(52, 1fr);
+    gap: 2px;
+    width: 100%;
+  }
+  .week {
+    aspect-ratio: 1 / 1;
+    background: var(--future);
+    border: 0.5px solid var(--line);
+    transition: transform 0.15s ease, background 0.2s ease;
+    cursor: default;
+    position: relative;
+  }
+  .week.lived { background: var(--lived); border-color: var(--lived); }
+  .week.current {
+    background: var(--current);
+    border-color: var(--current);
+    animation: pulse 2.2s ease-in-out infinite;
+  }
+  .week.decade-start { border-top: 1px solid var(--ink); }
+  .week:hover { transform: scale(2.5); z-index: 10; border-color: var(--accent); }
+
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(184,71,45,0.5); }
+    50% { box-shadow: 0 0 0 4px rgba(184,71,45,0); }
+  }
+
+  /* ---------- Adjusters ---------- */
+  .adjusters {
+    margin-bottom: 48px;
+  }
+  .adjust-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: end;
+    margin-bottom: 24px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--ink);
+  }
+  .adjust-header h2 {
+    font-family: 'Fraunces', serif;
+    font-weight: 300;
+    font-size: 32px;
+    letter-spacing: -0.02em;
+  }
+  .adjust-header h2 em { font-style: italic; color: var(--accent); }
+  .adjust-header .meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .factors-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0;
+  }
+  .factor-col {
+    display: flex;
+    flex-direction: column;
+  }
+  .factor-col.gain { border-right: 1px solid var(--line); padding-right: 32px; }
+  .factor-col.lose { padding-left: 32px; }
+
+  .col-title {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    margin-bottom: 18px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--line);
+  }
+  .col-title.gain { color: #2d6b3c; }
+  .col-title.lose { color: var(--accent); }
+
+  .factor {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 0;
+    border-bottom: 1px dotted var(--line);
+    cursor: pointer;
+    transition: padding 0.18s ease;
+  }
+  .factor:hover { padding-left: 6px; }
+  .factor .name {
+    font-family: 'Fraunces', serif;
+    font-size: 17px;
+    font-weight: 400;
+  }
+  .factor .delta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.05em;
+  }
+  .factor input[type="checkbox"] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 18px; height: 18px;
+    border: 1px solid var(--ink);
+    background: transparent;
+    cursor: pointer;
+    margin-right: 14px;
+    position: relative;
+    flex-shrink: 0;
+  }
+  .factor input[type="checkbox"]:checked {
+    background: var(--ink);
+  }
+  .factor input[type="checkbox"]:checked::after {
+    content: "✓";
+    position: absolute;
+    color: var(--bg);
+    font-size: 12px;
+    top: -2px; left: 3px;
+    font-family: serif;
+  }
+  .factor-left { display: flex; align-items: center; }
+
+  /* ---------- Footer quote ---------- */
+  .footer-quote {
+    margin-top: 80px;
+    padding-top: 48px;
+    border-top: 1px solid var(--ink);
+    text-align: center;
+  }
+  .footer-quote blockquote {
+    font-family: 'Fraunces', serif;
+    font-style: italic;
+    font-weight: 300;
+    font-size: clamp(24px, 3.5vw, 38px);
+    line-height: 1.3;
+    max-width: 680px;
+    margin: 0 auto 18px;
+    color: var(--ink);
+    font-variation-settings: "opsz" 144;
+  }
+  .footer-quote cite {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-style: normal;
+  }
+
+  /* ---------- Language toggle ---------- */
+  .lang-toggle {
+    display: inline-flex;
+    border: 1px solid var(--ink);
+    background: transparent;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.12em;
+  }
+  .lang-toggle button {
+    background: transparent;
+    border: none;
+    padding: 4px 10px;
+    color: var(--ink-soft);
+    font-family: inherit;
+    font-size: inherit;
+    letter-spacing: inherit;
+    cursor: pointer;
+    text-transform: uppercase;
+  }
+  .lang-toggle button.active {
+    background: var(--ink);
+    color: var(--bg);
+  }
+  .lang-toggle button:not(.active):hover { color: var(--ink); }
+
+  .factor .name.sub-warn {
+    color: var(--ink-soft);
+  }
+  .factor-note {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    color: var(--muted);
+    letter-spacing: 0.05em;
+    margin-top: 2px;
+  }
+
+  /* Responsive */
+  @media (max-width: 780px) {
+    .wrap { padding: 28px 20px 60px; }
+    .controls { grid-template-columns: 1fr; }
+    .control-block { border-right: none; border-bottom: 1px solid var(--line); }
+    .control-block:last-child { border-bottom: none; }
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    .stat:nth-child(2) { border-right: none; }
+    .stat:nth-child(1), .stat:nth-child(2) { border-bottom: 1px solid var(--line); }
+    .factors-grid { grid-template-columns: 1fr; }
+    .factor-col.gain { border-right: none; padding-right: 0; border-bottom: 1px solid var(--line); padding-bottom: 16px; margin-bottom: 16px; }
+    .factor-col.lose { padding-left: 0; }
+    .grid-wrap { padding-left: 28px; }
+    .masthead { font-size: 9px; }
+    .masthead .left, .masthead .right { gap: 12px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <header class="masthead">
+    <div class="left">
+      <span data-i18n="masthead_title">MEMENTO MORI</span>
+      <span>№ 001</span>
+    </div>
+    <div class="right">
+      <span id="today-date">—</span>
+      <div class="lang-toggle" role="group" aria-label="Language">
+        <button data-lang="en" class="active">EN</button>
+        <button data-lang="pt">PT</button>
+      </div>
+    </div>
+  </header>
+
+  <h1 class="title" data-i18n-html="title">Your life,<br><em>in weeks.</em></h1>
+
+  <p class="lede" data-i18n="lede">Each square is one week. The black squares are weeks you've lived. The red square is the week you are in now. Everything else is, statistically speaking, what remains. Adjust the inputs below to see how the picture shifts.</p>
+
+  <!-- Controls -->
+  <section class="controls">
+    <div class="control-block">
+      <label class="label" for="birthdate"><span class="num">01</span><span data-i18n="label_birth">Date of birth</span></label>
+      <input type="date" id="birthdate" value="1990-01-01">
+      <div class="hint" data-i18n="hint_birth">Used to count the weeks behind you.</div>
+    </div>
+    <div class="control-block">
+      <label class="label" for="lifespan"><span class="num">02</span><span data-i18n="label_lifespan">Expected lifespan (years)</span></label>
+      <input type="number" id="lifespan" value="80" min="20" max="120">
+      <div class="hint" data-i18n="hint_lifespan">A baseline. Adjusters below modify this.</div>
+    </div>
+  </section>
+
+  <!-- Stats -->
+  <section class="stats">
+    <div class="stat">
+      <div class="k" data-i18n="stat_lived">Weeks lived</div>
+      <div class="v" id="stat-lived">—</div>
+      <div class="sub" id="stat-lived-pct">—</div>
+    </div>
+    <div class="stat">
+      <div class="k" data-i18n="stat_remaining">Weeks remaining</div>
+      <div class="v accent" id="stat-remaining">—</div>
+      <div class="sub" id="stat-remaining-years">—</div>
+    </div>
+    <div class="stat">
+      <div class="k" data-i18n="stat_total">Total weeks</div>
+      <div class="v" id="stat-total">—</div>
+      <div class="sub" id="stat-total-years">—</div>
+    </div>
+    <div class="stat">
+      <div class="k" data-i18n="stat_adjust">Adjustment</div>
+      <div class="v" id="stat-adjust">±0</div>
+      <div class="sub" data-i18n="stat_adjust_sub">weeks gained / lost</div>
+    </div>
+  </section>
+
+  <!-- Grid -->
+  <section class="grid-section">
+    <div class="grid-header">
+      <h2 data-i18n="grid_title">The grid</h2>
+      <div class="legend">
+        <span><span class="dot lived"></span><span data-i18n="legend_lived">Lived</span></span>
+        <span><span class="dot now"></span><span data-i18n="legend_now">Now</span></span>
+        <span><span class="dot future"></span><span data-i18n="legend_ahead">Ahead</span></span>
+      </div>
+    </div>
+    <div class="grid-wrap">
+      <div class="year-axis" id="year-axis"></div>
+      <div class="grid" id="grid"></div>
+    </div>
+  </section>
+
+  <!-- Adjusters -->
+  <section class="adjusters">
+    <div class="adjust-header">
+      <h2 data-i18n-html="adjust_title">What you do <em>changes the count</em></h2>
+      <div class="meta" data-i18n="adjust_meta">Toggle to recompute</div>
+    </div>
+
+    <div class="factors-grid">
+      <div class="factor-col gain">
+        <div class="col-title gain" data-i18n="col_gain">+ Adds time</div>
+        <div id="gain-factors"></div>
+      </div>
+      <div class="factor-col lose">
+        <div class="col-title lose" data-i18n="col_lose">— Subtracts time</div>
+        <div id="lose-factors"></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="footer-quote">
+    <blockquote data-i18n="quote">"You could leave life right now. Let that determine what you do and say and think."</blockquote>
+    <cite>— Marcus Aurelius</cite>
+  </div>
+
+</div>
+
+<script>
+  // ---------- Translations ----------
+  const I18N = {
+    en: {
+      masthead_title: "MEMENTO MORI",
+      title: 'Your life,<br><em>in weeks.</em>',
+      lede: "Each square is one week. The black squares are weeks you've lived. The red square is the week you are in now. Everything else is, statistically speaking, what remains. Adjust the inputs below to see how the picture shifts.",
+      label_birth: "Date of birth",
+      hint_birth: "Used to count the weeks behind you.",
+      label_lifespan: "Expected lifespan (years)",
+      hint_lifespan: "A baseline. Adjusters below modify this.",
+      stat_lived: "Weeks lived",
+      stat_remaining: "Weeks remaining",
+      stat_total: "Total weeks",
+      stat_adjust: "Adjustment",
+      stat_adjust_sub: "weeks gained / lost",
+      stat_lived_pct: pct => `${pct}% of expected`,
+      stat_rem_years: y => `≈ ${y} years`,
+      stat_total_years: y => `${y} years total`,
+      grid_title: "The grid",
+      legend_lived: "Lived",
+      legend_now: "Now",
+      legend_ahead: "Ahead",
+      adjust_title: 'What you do <em>changes the count</em>',
+      adjust_meta: "Toggle to recompute",
+      col_gain: "+ Adds time",
+      col_lose: "— Subtracts time",
+      yr: "yr",
+      quote: '"You could leave life right now. Let that determine what you do and say and think."',
+      tooltip: (year, week) => `Year ${year}, week ${week}`,
+    },
+    pt: {
+      masthead_title: "MEMENTO MORI",
+      title: 'Sua vida,<br><em>em semanas.</em>',
+      lede: "Cada quadrado é uma semana. Os quadrados pretos são semanas que você já viveu. O quadrado vermelho é a semana em que você está agora. Todo o resto é, estatisticamente falando, o que resta. Ajuste os campos abaixo para ver o quadro mudar.",
+      label_birth: "Data de nascimento",
+      hint_birth: "Usada para contar as semanas atrás de você.",
+      label_lifespan: "Expectativa de vida (anos)",
+      hint_lifespan: "Uma base. Os ajustes abaixo modificam este valor.",
+      stat_lived: "Semanas vividas",
+      stat_remaining: "Semanas restantes",
+      stat_total: "Total de semanas",
+      stat_adjust: "Ajuste",
+      stat_adjust_sub: "semanas ganhas / perdidas",
+      stat_lived_pct: pct => `${pct}% do esperado`,
+      stat_rem_years: y => `≈ ${y} anos`,
+      stat_total_years: y => `${y} anos no total`,
+      grid_title: "A grade",
+      legend_lived: "Vividas",
+      legend_now: "Agora",
+      legend_ahead: "Adiante",
+      adjust_title: 'O que você faz <em>muda a conta</em>',
+      adjust_meta: "Alterne para recalcular",
+      col_gain: "+ Adiciona tempo",
+      col_lose: "— Subtrai tempo",
+      yr: "ano",
+      quote: '"Você poderia deixar a vida agora mesmo. Que isso determine o que você faz, diz e pensa."',
+      tooltip: (year, week) => `Ano ${year}, semana ${week}`,
+    }
+  };
+
+  let currentLang = 'en';
+
+  // ---------- Factor data ----------
+  // Years are rough, illustrative estimates drawn from longevity literature.
+  // Combining many is not strictly additive in reality.
+  const GAIN_FACTORS = [
+    { id: 'exercise',   years: 4.5, en: 'Regular exercise',        pt: 'Exercício regular' },
+    { id: 'diet',       years: 3.0, en: 'Mediterranean diet',      pt: 'Dieta mediterrânea' },
+    { id: 'sleep',      years: 2.5, en: '7–8 hours of sleep',      pt: '7–8 horas de sono' },
+    { id: 'social',     years: 4.0, en: 'Strong social ties',      pt: 'Vínculos sociais fortes' },
+    { id: 'purpose',    years: 2.5, en: 'Sense of purpose',        pt: 'Senso de propósito' },
+    { id: 'reading',    years: 2.0, en: 'Regular reading habit',   pt: 'Hábito de leitura' },
+    { id: 'nature',     years: 1.5, en: 'Time outdoors weekly',    pt: 'Tempo ao ar livre semanal' },
+    { id: 'meditation', years: 1.5, en: 'Meditation practice',     pt: 'Prática de meditação' },
+    { id: 'coffee',     years: 0.8, en: 'Moderate coffee (2–3/day)', pt: 'Café moderado (2–3/dia)' },
+    { id: 'tea',        years: 1.2, en: 'Daily green tea',         pt: 'Chá verde diário' },
+    { id: 'fiber',      years: 1.5, en: 'High fiber intake',       pt: 'Alto consumo de fibras' },
+    { id: 'omega3',     years: 1.5, en: 'Omega-3 / fatty fish',    pt: 'Ômega-3 / peixes gordurosos' },
+    { id: 'flossing',   years: 0.7, en: 'Daily flossing & dental care', pt: 'Higiene bucal diária' },
+    { id: 'lowalc',     years: 1.0, en: 'Light wine (1 glass/day)',pt: 'Vinho leve (1 taça/dia)' },
+    { id: 'psilocybin', years: 0.5, en: 'Occasional psilocybin',   pt: 'Psilocibina ocasional' },
+    { id: 'sauna',      years: 1.5, en: 'Regular sauna use',       pt: 'Uso regular de sauna' },
+    { id: 'cycling',    years: 2.0, en: 'Daily cycling commute',   pt: 'Pedalar no dia a dia' },
+    { id: 'pet',        years: 0.5, en: 'Owning a pet',            pt: 'Ter um animal de estimação' },
+    { id: 'volunteer',  years: 1.0, en: 'Volunteering regularly',  pt: 'Voluntariado regular' },
+    { id: 'married',    years: 2.0, en: 'Stable partnership',      pt: 'Relacionamento estável' },
+    { id: 'optimism',   years: 1.5, en: 'Optimistic outlook',      pt: 'Visão otimista' },
+    { id: 'language',   years: 0.8, en: 'Learning new skills/languages', pt: 'Aprender novas habilidades/idiomas' },
+  ];
+
+  const LOSE_FACTORS = [
+    { id: 'smoking',    years: 10.0, en: 'Smoking tobacco',           pt: 'Fumar tabaco' },
+    { id: 'sedentary',  years: 4.0,  en: 'Sedentary lifestyle',       pt: 'Vida sedentária' },
+    { id: 'heavydrink', years: 4.5,  en: 'Heavy drinking',            pt: 'Beber pesado' },
+    { id: 'obesity',    years: 6.0,  en: 'Severe obesity',            pt: 'Obesidade grave' },
+    { id: 'stress',     years: 2.8,  en: 'Chronic stress',            pt: 'Estresse crônico' },
+    { id: 'poorsleep',  years: 2.5,  en: 'Chronic poor sleep',        pt: 'Sono ruim crônico' },
+    { id: 'isolation',  years: 3.5,  en: 'Social isolation',          pt: 'Isolamento social' },
+    { id: 'junkfood',   years: 2.0,  en: 'Heavy processed food',      pt: 'Muita comida processada' },
+    { id: 'weed_daily', years: 1.5,  en: 'Daily cannabis use',        pt: 'Maconha diária' },
+    { id: 'weed_occ',   years: 0.2,  en: 'Occasional cannabis',       pt: 'Maconha ocasional' },
+    { id: 'cocaine',    years: 5.0,  en: 'Cocaine use',               pt: 'Uso de cocaína' },
+    { id: 'opioids',    years: 7.0,  en: 'Recreational opioids',      pt: 'Opioides recreativos' },
+    { id: 'mdma',       years: 1.0,  en: 'Frequent MDMA',             pt: 'MDMA frequente' },
+    { id: 'amphet',     years: 4.0,  en: 'Amphetamines / meth',       pt: 'Anfetaminas / metanfetamina' },
+    { id: 'vaping',     years: 2.5,  en: 'Daily vaping / e-cigs',     pt: 'Vape / cigarro eletrônico diário' },
+    { id: 'sugar',      years: 2.0,  en: 'High sugar intake',         pt: 'Alto consumo de açúcar' },
+    { id: 'redmeat',    years: 1.5,  en: 'Heavy red & processed meat',pt: 'Muita carne vermelha / processada' },
+    { id: 'pollution',  years: 2.0,  en: 'Living in heavy pollution', pt: 'Viver em alta poluição' },
+    { id: 'noseatbelt', years: 1.0,  en: 'Risky driving habits',      pt: 'Direção arriscada' },
+    { id: 'sunburn',    years: 1.0,  en: 'Frequent sunburns',         pt: 'Queimaduras solares frequentes' },
+    { id: 'overwork',   years: 1.8,  en: 'Chronic overwork (60+ hr/wk)', pt: 'Excesso de trabalho crônico (60+ h/sem)' },
+    { id: 'gambling',   years: 1.5,  en: 'Problem gambling',          pt: 'Vício em jogos de azar' },
+    { id: 'depression', years: 3.0,  en: 'Untreated depression',      pt: 'Depressão não tratada' },
+    { id: 'doomscroll', years: 0.5,  en: 'Excessive screen time',     pt: 'Tempo excessivo de tela' },
+  ];
+
+  // ---------- DOM ----------
+  const $bd = document.getElementById('birthdate');
+  const $ls = document.getElementById('lifespan');
+  const $grid = document.getElementById('grid');
+  const $axis = document.getElementById('year-axis');
+  const $today = document.getElementById('today-date');
+
+  const $statLived = document.getElementById('stat-lived');
+  const $statLivedPct = document.getElementById('stat-lived-pct');
+  const $statRem = document.getElementById('stat-remaining');
+  const $statRemYears = document.getElementById('stat-remaining-years');
+  const $statTotal = document.getElementById('stat-total');
+  const $statTotalYears = document.getElementById('stat-total-years');
+  const $statAdj = document.getElementById('stat-adjust');
+
+  const $gainList = document.getElementById('gain-factors');
+  const $loseList = document.getElementById('lose-factors');
+
+  // ---------- Today header ----------
+  function updateTodayHeader() {
+    const today = new Date();
+    const locale = currentLang === 'pt' ? 'pt-BR' : 'en-US';
+    $today.textContent = today.toLocaleDateString(locale, { year: 'numeric', month: 'short', day: '2-digit' }).toUpperCase();
+  }
+
+  // ---------- Build factor lists ----------
+  function buildFactors(list, container, sign) {
+    // preserve checked state by id
+    const prevState = {};
+    container.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+      prevState[cb.dataset.id] = cb.checked;
+    });
+
+    const t = I18N[currentLang];
+    container.innerHTML = '';
+    list.forEach(f => {
+      const row = document.createElement('label');
+      row.className = 'factor';
+      const checked = prevState[f.id] ? 'checked' : '';
+      row.innerHTML = `
+        <div class="factor-left">
+          <input type="checkbox" data-id="${f.id}" data-years="${f.years}" data-sign="${sign}" ${checked}>
+          <span class="name">${f[currentLang]}</span>
+        </div>
+        <span class="delta">${sign > 0 ? '+' : '−'}${f.years.toFixed(1)} ${t.yr}</span>
+      `;
+      container.appendChild(row);
+    });
+  }
+
+  // ---------- Apply language ----------
+  function applyLang(lang) {
+    currentLang = lang;
+    document.documentElement.lang = lang;
+    const t = I18N[lang];
+
+    document.querySelectorAll('[data-i18n]').forEach(el => {
+      const key = el.dataset.i18n;
+      if (t[key]) el.textContent = t[key];
+    });
+    document.querySelectorAll('[data-i18n-html]').forEach(el => {
+      const key = el.dataset.i18nHtml;
+      if (t[key]) el.innerHTML = t[key];
+    });
+
+    document.querySelectorAll('.lang-toggle button').forEach(b => {
+      b.classList.toggle('active', b.dataset.lang === lang);
+    });
+
+    updateTodayHeader();
+    buildFactors(GAIN_FACTORS, $gainList, 1);
+    buildFactors(LOSE_FACTORS, $loseList, -1);
+    render();
+  }
+
+  // ---------- Core math ----------
+  function getAdjustmentYears() {
+    let adj = 0;
+    document.querySelectorAll('.factor input[type="checkbox"]').forEach(cb => {
+      if (cb.checked) {
+        adj += parseFloat(cb.dataset.years) * parseInt(cb.dataset.sign);
+      }
+    });
+    return adj;
+  }
+
+  function render() {
+    const birth = new Date($bd.value);
+    if (isNaN(birth.getTime())) return;
+
+    const baseLifespan = parseFloat($ls.value) || 80;
+    const adjYears = getAdjustmentYears();
+    const totalYears = Math.max(1, baseLifespan + adjYears);
+    const totalWeeks = Math.round(totalYears * 52);
+
+    const msPerWeek = 1000 * 60 * 60 * 24 * 7;
+    const now = new Date();
+    const livedWeeks = Math.max(0, Math.floor((now - birth) / msPerWeek));
+    const cappedLived = Math.min(livedWeeks, totalWeeks);
+    const remainingWeeks = Math.max(0, totalWeeks - cappedLived);
+
+    // Stats
+    const t = I18N[currentLang];
+    $statLived.textContent = livedWeeks.toLocaleString();
+    $statLivedPct.textContent = t.stat_lived_pct(((livedWeeks / totalWeeks) * 100).toFixed(1));
+    $statRem.textContent = remainingWeeks.toLocaleString();
+    $statRemYears.textContent = t.stat_rem_years((remainingWeeks / 52).toFixed(1));
+    $statTotal.textContent = totalWeeks.toLocaleString();
+    $statTotalYears.textContent = t.stat_total_years(totalYears.toFixed(1));
+    const adjWeeks = Math.round(adjYears * 52);
+    $statAdj.textContent = `${adjWeeks >= 0 ? '+' : '−'}${Math.abs(adjWeeks).toLocaleString()}`;
+    $statAdj.style.color = adjWeeks >= 0 ? '#2d6b3c' : 'var(--accent)';
+
+    // Grid
+    const years = Math.ceil(totalYears);
+    $grid.innerHTML = '';
+    $axis.innerHTML = '';
+
+    // Set grid rows
+    const cellSize = 12; // approximate, controlled by aspect-ratio
+    for (let y = 0; y < years; y++) {
+      const tick = document.createElement('div');
+      tick.className = 'year-tick' + (y % 10 === 0 ? ' decade' : '');
+      tick.textContent = (y % 5 === 0 || y === 0) ? y : '';
+      $axis.appendChild(tick);
+    }
+
+    for (let w = 0; w < years * 52; w++) {
+      const cell = document.createElement('div');
+      cell.className = 'week';
+      if (w < livedWeeks) cell.classList.add('lived');
+      else if (w === livedWeeks) cell.classList.add('current');
+      if (w % (52 * 10) === 0) cell.classList.add('decade-start');
+
+      const yearNum = Math.floor(w / 52);
+      const weekInYear = (w % 52) + 1;
+      cell.title = t.tooltip(yearNum, weekInYear);
+      $grid.appendChild(cell);
+    }
+
+    // Sync axis height to grid rows
+    requestAnimationFrame(() => {
+      const gridRect = $grid.getBoundingClientRect();
+      const rowHeight = gridRect.height / years;
+      $axis.querySelectorAll('.year-tick').forEach(t => {
+        t.style.height = rowHeight + 'px';
+        t.style.lineHeight = rowHeight + 'px';
+        t.style.marginBottom = '0';
+      });
+    });
+  }
+
+  // ---------- Wire up ----------
+  $bd.addEventListener('change', render);
+  $ls.addEventListener('input', render);
+  document.addEventListener('change', e => {
+    if (e.target.matches('.factor input[type="checkbox"]')) render();
+  });
+
+  document.querySelectorAll('.lang-toggle button').forEach(btn => {
+    btn.addEventListener('click', () => applyLang(btn.dataset.lang));
+  });
+
+  window.addEventListener('resize', () => {
+    requestAnimationFrame(render);
+  });
+
+  // Initial render
+  applyLang('en');
+</script>
+
+</body>
+</html>
